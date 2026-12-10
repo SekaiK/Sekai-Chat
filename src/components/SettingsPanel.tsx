@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DEEPSEEK_LONG_PRESET, type Character, type Chat, type Settings } from '../types';
+import { MODEL_PRESETS, type Character, type Chat, type Settings } from '../types';
 import { exportBackup } from '../lib/storage';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 
 export default function SettingsPanel({ settings: s, onChange, data, onImport }: Props) {
   const [showKey, setShowKey] = useState(false);
+  const [presetId, setPresetId] = useState(MODEL_PRESETS[0].id);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
 
   const importFile = (file?: File) => {
@@ -52,16 +53,27 @@ export default function SettingsPanel({ settings: s, onChange, data, onImport }:
           </span>
           <input value={s.model} onChange={(e) => set('model', e.target.value.trim())} placeholder="예: provider/model-name" />
         </label>
-        <div className="row">
-          <button
-            onClick={() =>
-              confirm('모델과 기억·출력 관련 수치를 DeepSeek V4.1 Flash 장기 대화(1000턴+) 권장값으로 바꿀까요?') &&
-              onChange({ ...s, ...DEEPSEEK_LONG_PRESET })
-            }
-          >
-            DeepSeek 장기 대화 프리셋 적용
-          </button>
-          <span className="muted small">모델 ID는 OpenRouter 모델 페이지와 똑같은지 한 번 확인하세요</span>
+        <div className="preset-box">
+          <div className="row">
+            <select className="grow" value={presetId} onChange={(e) => setPresetId(e.target.value)}>
+              {MODEL_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <button
+              className="primary"
+              onClick={() => {
+                const p = MODEL_PRESETS.find((x) => x.id === presetId)!;
+                if (confirm(`'${p.label}' 권장값으로 모델과 출력·기억 설정을 바꿀까요?\n(API 키, 페르소나, 공통 지시, 요약용 모델은 그대로예요)`))
+                  onChange({ ...s, ...p.values });
+              }}
+            >
+              프리셋 적용
+            </button>
+          </div>
+          <span className="muted small">{MODEL_PRESETS.find((x) => x.id === presetId)?.note} 모델 ID는 OpenRouter 모델 페이지와 같은지 확인하세요.</span>
         </div>
         <label>
           추론(thinking){' '}
@@ -88,6 +100,24 @@ export default function SettingsPanel({ settings: s, onChange, data, onImport }:
             <input type="number" min={4} max={400} value={s.contextMessages} onChange={(e) => set('contextMessages', +e.target.value)} />
           </label>
         </div>
+        <div className="grid3">
+          <label>
+            min_p ({s.minP}) <span className="muted small">0이면 끔</span>
+            <input type="range" min={0} max={0.3} step={0.01} value={s.minP} onChange={(e) => set('minP', +e.target.value)} />
+          </label>
+          <label>
+            반복 페널티 ({s.repetitionPenalty}) <span className="muted small">1이면 끔</span>
+            <input type="range" min={1} max={1.3} step={0.01} value={s.repetitionPenalty} onChange={(e) => set('repetitionPenalty', +e.target.value)} />
+          </label>
+          <label>
+            컨텍스트 한도 (토큰) <span className="muted small">0이면 제한 없음</span>
+            <input type="number" min={0} max={2000000} step={1000} value={s.contextLimit} onChange={(e) => set('contextLimit', +e.target.value)} />
+          </label>
+        </div>
+        <p className="muted small">
+          컨텍스트 한도를 정하면 프롬프트가 그보다 커질 때 오래된 원문부터 잘라서 보내요(요약·챕터 기억은 유지). 이 경우 앞부분이 매번 달라져 캐시는 덜 맞아요.
+          min_p·반복 페널티는 지원하는 모델에서만 적용돼요.
+        </p>
       </div>
 
       <div className="section">

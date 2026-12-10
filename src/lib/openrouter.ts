@@ -9,6 +9,8 @@ interface StreamOptions {
   /** 같은 대화방은 같은 제공사로 보내서 캐시를 살린다 (OpenRouter sticky routing) */
   sessionId?: string;
   reasoning?: Settings['reasoning'];
+  minP?: number;
+  repetitionPenalty?: number;
   signal?: AbortSignal;
   onText?: (fullText: string) => void;
 }
@@ -54,6 +56,8 @@ export async function streamChat(o: StreamOptions): Promise<ChatResult> {
       stream: true,
       usage: { include: true },
       ...reasoningParam(o.reasoning),
+      ...(o.minP ? { min_p: o.minP } : {}),
+      ...(o.repetitionPenalty && o.repetitionPenalty !== 1 ? { repetition_penalty: o.repetitionPenalty } : {}),
       ...(o.sessionId ? { session_id: o.sessionId } : {}),
     }),
     signal: o.signal,

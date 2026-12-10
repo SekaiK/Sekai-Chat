@@ -85,6 +85,8 @@ export default function ChatView({ chat, character, settings, updateChat }: Prop
         messages: buildPrompt(character, chat, history, settings),
         sessionId: chat.id,
         reasoning: settings.reasoning,
+        minP: settings.minP,
+        repetitionPenalty: settings.repetitionPenalty,
         signal: ctrl.signal,
         onText: (t) => {
           partialRef.current = t;

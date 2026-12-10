@@ -77,7 +77,17 @@ export function buildPrompt(char: Character, chat: Chat, history: Message[], s: 
   ];
 
   // ── 2. 대화 원문
-  const sent = historyToSend(chat, history, s);
+  let sent = historyToSend(chat, history, s);
+  // 컨텍스트 한도가 작은 모델: 넘치면 오래된 원문부터 잘라낸다 (최소 4개는 남김)
+  if (s.contextLimit > 0) {
+    const budget = s.contextLimit - s.maxTokens - 600; // 꼬리(유저노트·키워드북) 여유분
+    const fixed = Math.ceil(systemText.length * 0.9);
+    let total = fixed + sent.reduce((n, msg) => n + Math.ceil(textOf(msg).length * 0.9), 0);
+    while (total > budget && sent.length > 4) {
+      total -= Math.ceil(textOf(sent[0]).length * 0.9);
+      sent = sent.slice(1);
+    }
+  }
   for (const msg of sent) out.push({ role: msg.role, content: textOf(msg) });
 
   // ── 3. 꼬리 (매 턴 바뀌는 것). system 메시지를 중간에 끼우면 일부 제공사는 맨 위 system으로 합쳐 버려서

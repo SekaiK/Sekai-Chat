@@ -173,3 +173,4 @@ label.inline { flex-direction: row; align-items: center; white-space: nowrap; }
   .modal-body { width: 96vw; max-height: 90dvh; padding: 12px; }
   .modal-body > .row.spread { flex-wrap: wrap; }
 }
+.preset-box { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }

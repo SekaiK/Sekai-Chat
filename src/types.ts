@@ -22,6 +22,12 @@ export interface Settings {
   chapterMaxChars: number;
   /** 챕터 전체가 이 글자 수를 넘으면 오래된 챕터들을 '아크'로 압축 */
   chapterBudgetChars: number;
+  /** min_p 샘플링 (0이면 보내지 않음). 소형 롤플레이 모델에서 엉뚱한 단어를 줄인다 */
+  minP: number;
+  /** 반복 페널티 (1이면 보내지 않음) */
+  repetitionPenalty: number;
+  /** 모델 컨텍스트 한도(토큰). 0이면 제한 없음. 넘으면 오래된 원문부터 잘라서 보낸다 */
+  contextLimit: number;
   /** 추론(thinking) 모델 설정 */
   reasoning: 'default' | 'off' | 'low' | 'medium' | 'high';
   /** Claude 계열 캐시 유지 시간 */
@@ -125,6 +131,9 @@ export const DEFAULT_SETTINGS: Settings = {
   chapterMaxChars: 800,
   chapterBudgetChars: 40000,
   reasoning: 'default',
+  minP: 0,
+  repetitionPenalty: 1,
+  contextLimit: 0,
   cacheTtl: '5m',
   loreScanDepth: 4,
   persona: { name: '', description: '' },
@@ -136,13 +145,51 @@ export const DEFAULT_SETTINGS: Settings = {
     '- 서술 형식은 캐릭터 설정에 적힌 형식을 따른다.',
 };
 
-/** 1000턴 이상 장기 대화용 DeepSeek 프리셋 */
-export const DEEPSEEK_LONG_PRESET: Partial<Settings> = {
-  model: 'deepseek/deepseek-v4.1-flash-1017',
-  maxTokens: 4000,
-  contextMessages: 80,
-  summaryBatch: 40,
-  summaryMaxChars: 3000,
-  chapterMaxChars: 800,
-  chapterBudgetChars: 40000,
-};
+export interface ModelPreset {
+  id: string;
+  label: string;
+  note: string;
+  values: Partial<Settings>;
+}
+
+/** 모델별 권장 설정. 요약용 모델은 건드리지 않는다 */
+export const MODEL_PRESETS: ModelPreset[] = [
+  {
+    id: 'deepseek-long',
+    label: 'DeepSeek V4.1 Flash — 장기 대화(1000턴+)',
+    note: '컨텍스트 100만 토큰, 자동 캐싱. 원문을 넉넉히 보내고 챕터 기억도 크게 쓴다.',
+    values: {
+      model: 'deepseek/deepseek-v4.1-flash-1017',
+      temperature: 0.9,
+      maxTokens: 4000,
+      contextMessages: 80,
+      summaryBatch: 40,
+      summaryMaxChars: 3000,
+      chapterMaxChars: 800,
+      chapterBudgetChars: 40000,
+      minP: 0,
+      repetitionPenalty: 1,
+      contextLimit: 0,
+    },
+  },
+  {
+    id: 'unslopnemo',
+    label: 'UnslopNemo 12B — 롤플레이 특화 소형 모델',
+    note:
+      '컨텍스트 3만 2천 토큰이라 원문·기억을 작게 잡고, 넘치면 오래된 원문부터 자른다. 요약은 12B에게 어려우니 요약용 모델은 DeepSeek 등 큰 모델을 권장.',
+    values: {
+      model: 'thedrummer/unslopnemo-12b',
+      temperature: 1.0,
+      minP: 0.1,
+      repetitionPenalty: 1.05,
+      maxTokens: 700,
+      contextMessages: 20,
+      summaryBatch: 10,
+      summaryMaxChars: 1500,
+      chapterMaxChars: 500,
+      chapterBudgetChars: 6000,
+      contextLimit: 30000,
+      reasoning: 'default',
+    },
+  },
+];
