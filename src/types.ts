@@ -192,4 +192,24 @@ export const MODEL_PRESETS: ModelPreset[] = [
       reasoning: 'default',
     },
   },
+  {
+    id: 'qwen25-72b',
+    label: 'Qwen2.5 72B Instruct — 한국어 지원 범용 모델',
+    note:
+      '컨텍스트 3만 2천 토큰이라 원문·기억을 작게 잡고, 넘치면 오래된 원문부터 자른다. Qwen 권장값(temperature 0.7, 반복 페널티 1.05)을 롤플레이용으로 조금 올렸다. 한국어 문장에 한자가 섞이면 temperature를 낮춰 볼 것.',
+    values: {
+      model: 'qwen/qwen-2.5-72b-instruct',
+      temperature: 0.8,
+      minP: 0.05,
+      repetitionPenalty: 1.05,
+      maxTokens: 1000,
+      contextMessages: 24,
+      summaryBatch: 12,
+      summaryMaxChars: 2000,
+      chapterMaxChars: 600,
+      chapterBudgetChars: 8000,
+      contextLimit: 28000,
+      reasoning: 'default',
+    },
+  },
 ];
