@@ -180,6 +180,18 @@ export default function App() {
           file.text().then((t) => {
             try {
               const c = parseCharacterFile(t);
+              const same = characters.find((x) => x.name === c.name);
+              if (
+                same &&
+                confirm(
+                  `'${c.name}' 캐릭터가 이미 있어요.\n\n확인: 기존 캐릭터의 설정·첫 메시지·키워드북을 새 파일 내용으로 바꿔요 (대화는 그대로 유지)\n취소: 새 캐릭터로 따로 추가해요`,
+                )
+              ) {
+                const updated = { ...same, description: c.description, firstMessage: c.firstMessage, lorebook: c.lorebook, avatar: c.avatar ?? same.avatar };
+                setCharacters((cs) => cs.map((x) => (x.id === same.id ? updated : x)));
+                setView({ kind: 'character', characterId: same.id });
+                return;
+              }
               setCharacters((cs) => [...cs, c]);
               setView({ kind: 'character', characterId: c.id });
             } catch (e) {
